@@ -3,47 +3,60 @@ workflows:
     name: SLPS VAPI iOS App Store Build
     max_build_duration: 60
     instance_type: mac_mini_m2
-    # After connecting your App Store Connect API key in Codemagic
-    # (Teams/User settings -> Integrations -> App Store Connect),
-    # uncomment the integration name below if you want auto-publishing:
-    # integrations:
-    #   app_store_connect: codemagic_asc_key
+
+    # Apple Developer integration
+    integrations:
+      app_store_connect: Apple SLPS VAPI
+
     environment:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.slpsvapi.app
+
       flutter: stable
       xcode: latest
       cocoapods: default
+
     scripts:
+      # Step 1: Get Flutter dependencies
       - name: Get Flutter packages
         script: |
           flutter pub get
+
+      # Step 2: Install CocoaPods dependencies
       - name: Install CocoaPods dependencies
         script: |
           cd ios
           pod install --repo-update
-      - name: Set up code signing settings on Xcode project
+
+      # Step 3: Configure automatic code signing
+      - name: Set up code signing settings
         script: |
           xcode-project use-profiles
+
+      # Step 4: Generate signed iOS IPA
       - name: Build signed IPA for App Store
         script: |
           flutter build ipa --release \
             --export-options-plist=/Users/builder/export_options.plist
+
     artifacts:
       - build/ios/ipa/*.ipa
       - build/ios/archive/*.xcarchive
       - /tmp/xcodebuild_logs/*.log
       - flutter_drive.log
+
     publishing:
+      # Upload build to TestFlight
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
+
+      # Build notification
       email:
         recipients:
           - slpsvapi@gmail.com
         notify:
           success: true
           failure: true
-      # Uncomment to automatically upload the IPA to TestFlight / App Store Connect:
-      # app_store_connect:
-      #   auth: integration
-      #   submit_to_testflight: true
-      #   submit_to_app_store: false
