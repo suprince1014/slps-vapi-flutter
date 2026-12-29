@@ -1,0 +1,49 @@
+workflows:
+  ios-app-store:
+    name: SLPS VAPI iOS App Store Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    # After connecting your App Store Connect API key in Codemagic
+    # (Teams/User settings -> Integrations -> App Store Connect),
+    # uncomment the integration name below if you want auto-publishing:
+    # integrations:
+    #   app_store_connect: codemagic_asc_key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.slpsvapi.app
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install --repo-update
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Build signed IPA for App Store
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      email:
+        recipients:
+          - slpsvapi@gmail.com
+        notify:
+          success: true
+          failure: true
+      # Uncomment to automatically upload the IPA to TestFlight / App Store Connect:
+      # app_store_connect:
+      #   auth: integration
+      #   submit_to_testflight: true
+      #   submit_to_app_store: false
