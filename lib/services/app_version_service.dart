@@ -55,12 +55,13 @@ class AppVersionService extends ChangeNotifier {
   AppVersionService._();
   static final AppVersionService instance = AppVersionService._();
 
-  /// Installed app version fallback matching `pubspec.yaml` (`version: 1.2.1+10`).
-  static const String currentVersion = '1.2.1';
-  static const int currentBuild = 10;
+  /// Installed app version fallback matching `pubspec.yaml` (`version: 1.2.2+11`).
+  static const String currentVersion = '1.2.2';
+  static const int currentBuild = 11;
   static const String iosBundleId = 'com.slpsvapi.app';
-  static String get currentVersionTag => '$currentVersion+$currentBuild';
-  static String get displayVersion => currentVersion;
+  static String get currentVersionTag =>
+      '${instance.installedVersion}+${instance.installedBuild}';
+  static String get displayVersion => instance.installedVersion;
 
   static const String _notifiedVersionKey = 'slps_notified_update_version';
 
@@ -78,14 +79,20 @@ class AppVersionService extends ChangeNotifier {
   @visibleForTesting
   Future<AppUpdateInfo?> Function()? debugPlayStoreCheckOverride;
   @visibleForTesting
+  bool? debugPlayStoreConfirmedUpToDateOverride;
+  @visibleForTesting
   bool? debugForceIosPlatformForTesting;
   @visibleForTesting
   http.Client? debugHttpClientOverride;
+
+  bool _playStoreConfirmedUpToDate = false;
 
   String get installedVersion =>
       debugCurrentVersionOverride ?? _runtimeVersion ?? currentVersion;
   int get installedBuild =>
       debugCurrentBuildOverride ?? _runtimeBuild ?? currentBuild;
+
+  Future<void> ensureLoaded() => _ensurePackageInfoLoaded();
 
   Future<void> _ensurePackageInfoLoaded() async {
     if (_runtimeVersion != null && _runtimeBuild != null) return;
@@ -94,8 +101,9 @@ class AppVersionService extends ChangeNotifier {
     }
     try {
       final info = await PackageInfo.fromPlatform();
-      if (info.version.trim().isNotEmpty) {
-        _runtimeVersion = info.version.trim();
+      final rawVersion = info.version.trim().split('+').first.trim();
+      if (rawVersion.isNotEmpty) {
+        _runtimeVersion = rawVersion;
       }
       final parsedBuild = int.tryParse(info.buildNumber.trim());
       if (parsedBuild != null && parsedBuild > 0) {
@@ -219,7 +227,13 @@ class AppVersionService extends ChangeNotifier {
       _lastCheckedAt = DateTime.now();
 
       final chosenInfo = _pickBestUpdateInfo(storeInfo, backendInfo);
-      if (chosenInfo == null) return;
+      if (chosenInfo == null) {
+        if (_latestInfo != null) {
+          _latestInfo = null;
+          notifyListeners();
+        }
+        return;
+      }
 
       final previousTag = _latestInfo?.versionTag;
       _latestInfo = chosenInfo;
@@ -242,7 +256,16 @@ class AppVersionService extends ChangeNotifier {
     AppUpdateInfo? storeInfo,
     AppUpdateInfo? backendInfo,
   ) {
-    if (storeInfo == null) return backendInfo;
+    if (storeInfo == null) {
+      final storeConfirmedUpToDate =
+          debugPlayStoreConfirmedUpToDateOverride ?? _playStoreConfirmedUpToDate;
+      if (storeConfirmedUpToDate &&
+          backendInfo != null &&
+          !backendInfo.forceUpdate) {
+        return null;
+      }
+      return backendInfo;
+    }
     if (backendInfo == null) return storeInfo;
 
     final storeOutdated = isOutdatedVersion(
@@ -285,23 +308,36 @@ class AppVersionService extends ChangeNotifier {
   }
 
   Future<AppUpdateInfo?> _checkGooglePlayStore() async {
+    _playStoreConfirmedUpToDate = false;
     if (debugPlayStoreCheckOverride != null) {
       return await debugPlayStoreCheckOverride!.call();
+    }
+    if (debugPlayStoreConfirmedUpToDateOverride == true) {
+      _playStoreConfirmedUpToDate = true;
+      return null;
     }
     try {
       final updateInfo = await InAppUpdate.checkForUpdate();
       if (updateInfo.updateAvailability == UpdateAvailability.updateAvailable) {
-        final availableCode =
-            updateInfo.availableVersionCode ?? (installedBuild + 1);
+        final availableCode = updateInfo.availableVersionCode;
+        if (availableCode != null && availableCode <= installedBuild) {
+          _playStoreConfirmedUpToDate = true;
+          return null;
+        }
+        final resolvedCode = availableCode ?? (installedBuild + 1);
         return AppUpdateInfo(
           latestVersion: installedVersion,
-          latestBuild: availableCode,
+          latestBuild: resolvedCode,
           playStoreUrl: AppUpdateInfo.defaultPlayStoreUrl,
           appStoreUrl: '',
           releaseNotes:
-              'A new version (Build $availableCode) is available on Google Play.',
+              'A new version (Build $resolvedCode) is available on Google Play.',
           forceUpdate: true,
         );
+      }
+      if (updateInfo.updateAvailability ==
+          UpdateAvailability.updateNotAvailable) {
+        _playStoreConfirmedUpToDate = true;
       }
     } catch (_) {
       // Expected on sideloaded APKs, emulators without Play Store, or offline.
@@ -413,7 +449,9 @@ class AppVersionService extends ChangeNotifier {
     debugExitAppOverride = null;
     debugLaunchStoreOverride = null;
     debugPlayStoreCheckOverride = null;
+    debugPlayStoreConfirmedUpToDateOverride = null;
     debugForceIosPlatformForTesting = null;
     debugHttpClientOverride = null;
+    _playStoreConfirmedUpToDate = false;
   }
 }

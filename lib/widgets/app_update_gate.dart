@@ -22,7 +22,8 @@ class AppUpdateGate extends StatelessWidget {
       builder: (context, _) {
         final service = AppVersionService.instance;
         final info = service.latestInfo;
-        final showForcePopup = service.isUpdateAvailable && info != null;
+        final showForcePopup =
+            service.isUpdateAvailable && info != null && info.forceUpdate;
 
         return Stack(
           children: [

@@ -307,5 +307,51 @@ void main() {
         expect(find.text('App Store release 1.0.9'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'does not block app when force_update is false or when Play Store confirms up to date',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        AppVersionService.instance.resetForTesting();
+        AppVersionService.instance.debugCurrentVersionOverride = '1.2.0';
+        AppVersionService.instance.debugCurrentBuildOverride = 9;
+        AppVersionService.instance.debugPlayStoreConfirmedUpToDateOverride =
+            true;
+
+        SheetApiService.httpClientOverride = MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'data': {
+                'latest_version': '1.2.1',
+                'latest_build': 10,
+                'play_store_url':
+                    'https://play.google.com/store/apps/details?id=com.slpsvapi.app',
+                'release_notes': 'Optional update.',
+                'force_update': false,
+              },
+            }),
+            200,
+          );
+        });
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: AppUpdateGate(
+              child: Scaffold(body: Center(child: Text('Home Content'))),
+            ),
+          ),
+        );
+
+        await tester.runAsync(
+          () => AppVersionService.instance.checkForUpdate(force: true),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Update Available'), findsNothing);
+        expect(find.text('Home Content'), findsOneWidget);
+        expect(AppVersionService.instance.isUpdateAvailable, isFalse);
+      },
+    );
   });
 }

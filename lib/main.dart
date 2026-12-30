@@ -14,6 +14,7 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTheme.loadSavedTheme();
+  await AppVersionService.instance.ensureLoaded();
   await Repository.instance.initialize();
   await FcmService.instance.initialize();
   runApp(const SlpsApp());
