@@ -2229,7 +2229,10 @@ class Repository extends ChangeNotifier {
         bool remoteOk = false;
         try {
           final res = await SheetApiService.instance
-              .upsertMatrimonial(profile.toJson());
+              .upsertMatrimonial({
+                ...profile.toJson(),
+                'actor_id': activeActorId,
+              });
           remoteOk = res['status'] == 'success';
         } catch (_) {}
         await recordAuditLog(
@@ -2256,7 +2259,10 @@ class Repository extends ChangeNotifier {
           bool remoteOk = false;
           try {
             final res = await SheetApiService.instance
-                .upsertMatrimonial(profile.toJson());
+                .upsertMatrimonial({
+                  ...profile.toJson(),
+                  'actor_id': activeActorId,
+                });
             remoteOk = res['status'] == 'success';
           } catch (_) {}
           await recordAuditLog(

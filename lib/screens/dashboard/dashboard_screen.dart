@@ -1991,13 +1991,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     final fam = Repository.instance.currentFamilyMember;
     if (fam != null) {
       return m.listedByFamilyId.isNotEmpty &&
-          m.listedByFamilyId.toUpperCase() == fam.id.toUpperCase();
+          m.listedByFamilyId.trim().toUpperCase() ==
+              fam.id.trim().toUpperCase();
+    }
+    if (m.ownerMemberId.trim().isNotEmpty) {
+      return m.ownerMemberId.trim().toUpperCase() ==
+          user.id.trim().toUpperCase();
     }
     if (m.isOwn) return true;
-    if (m.ownerMemberId.isNotEmpty && m.ownerMemberId == user.id) return true;
-    if (m.name.trim().toLowerCase() == user.fullName.trim().toLowerCase())
-      return true;
-    return false;
+    return m.name.trim().toLowerCase() == user.fullName.trim().toLowerCase();
   }
 
   Widget _buildProfileTab(Member user) {
@@ -6560,69 +6562,70 @@ class _DashboardScreenState extends State<DashboardScreen>
                                             ),
                                         ],
                                       ),
-                                      Wrap(
-                                        spacing: 6,
-                                        runSpacing: 6,
-                                        children: [
-                                          OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _openEditMatrimonialDialog(
-                                                  m,
-                                                  user,
-                                                ),
-                                            icon: const Icon(
-                                              Icons.edit_outlined,
-                                              size: 15,
-                                            ),
-                                            label: const Text('Edit'),
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor: AppTheme.blue,
-                                              side: BorderSide(
-                                                color: AppTheme.blue.withValues(
-                                                  alpha: 0.4,
-                                                ),
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 8,
+                                      if (canManage)
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: [
+                                            OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _openEditMatrimonialDialog(
+                                                    m,
+                                                    user,
                                                   ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
+                                              icon: const Icon(
+                                                Icons.edit_outlined,
+                                                size: 15,
                                               ),
-                                            ),
-                                          ),
-                                          OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _confirmDeleteMatrimonial(
-                                                  m,
-                                                  user,
+                                              label: const Text('Edit'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: AppTheme.blue,
+                                                side: BorderSide(
+                                                  color: AppTheme.blue
+                                                      .withValues(alpha: 0.4),
                                                 ),
-                                            icon: const Icon(
-                                              Icons.delete_outline,
-                                              size: 15,
-                                            ),
-                                            label: const Text('Delete'),
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor: AppTheme.danger,
-                                              side: BorderSide(
-                                                color: AppTheme.danger
-                                                    .withValues(alpha: 0.4),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 8,
+                                                    ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
                                               ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 8,
+                                            ),
+                                            OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _confirmDeleteMatrimonial(
+                                                    m,
+                                                    user,
                                                   ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                size: 15,
+                                              ),
+                                              label: const Text('Delete'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    AppTheme.danger,
+                                                side: BorderSide(
+                                                  color: AppTheme.danger
+                                                      .withValues(alpha: 0.4),
+                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 8,
+                                                    ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
+                                          ],
+                                        ),
                                   ],
                                 ),
                               ),
