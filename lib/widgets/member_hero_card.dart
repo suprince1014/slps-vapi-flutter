@@ -177,8 +177,6 @@ class MemberHeroCard extends StatelessWidget {
                               children: [
                                 Text(
                                   name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.dmSans(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w700,
@@ -204,8 +202,6 @@ class MemberHeroCard extends StatelessWidget {
                                 const SizedBox(height: 3),
                                 Text(
                                   subtitle,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.dmSans(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,

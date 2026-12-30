@@ -14,6 +14,7 @@ import '../../utils/responsive.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/processing_overlay.dart';
 import '../admin/admin_dashboard_screen.dart';
+import '../../widgets/auth_transition_overlay.dart';
 import '../dashboard/dashboard_screen.dart';
 import 'pending_verification_screen.dart';
 import 'register_screen.dart';
@@ -649,7 +650,17 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _fadeNavigateReplace(Widget destination) {
+  Future<void> _fadeNavigateReplace(Widget destination) async {
+    final actor = Repository.instance.activeActorLabel;
+    final subtitle = actor.isNotEmpty
+        ? 'Welcome, $actor • Entering Dashboard...'
+        : 'Entering SLPS Vapi Dashboard...';
+    await AuthTransitionOverlay.playConfirm(
+      context,
+      title: 'Authentication Confirmed',
+      subtitle: subtitle,
+    );
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       _buildSmoothRoute(destination, durationMs: 520),
     );

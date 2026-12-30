@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
+import 'services/app_version_service.dart';
 import 'services/repository.dart';
 import 'services/fcm_service.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
+import 'widgets/app_update_gate.dart';
 import 'widgets/processing_overlay.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -17,8 +19,33 @@ void main() async {
   runApp(const SlpsApp());
 }
 
-class SlpsApp extends StatelessWidget {
+class SlpsApp extends StatefulWidget {
   const SlpsApp({super.key});
+
+  @override
+  State<SlpsApp> createState() => _SlpsAppState();
+}
+
+class _SlpsAppState extends State<SlpsApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AppVersionService.instance.checkForUpdate(force: true);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppVersionService.instance.checkForUpdate(force: true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,8 +67,10 @@ class SlpsApp extends StatelessWidget {
           data: mediaQuery.copyWith(
             textScaler: TextScaler.linear(clampedScale),
           ),
-          child: ProcessingOverlay(
-            child: child ?? const SizedBox.shrink(),
+          child: AppUpdateGate(
+            child: ProcessingOverlay(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

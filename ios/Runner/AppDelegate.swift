@@ -16,6 +16,7 @@ import UserNotifications
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self
     }
+    application.registerForRemoteNotifications()
     if let url = launchOptions?[.url] as? URL {
       initialDeepLink = url.absoluteString
     }

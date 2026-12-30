@@ -101,6 +101,7 @@ class Member {
   final String nativePlace;
   final String membershipType;
   final String role;
+  final String designation;
   final String joinedDate;
   final bool verified;
   final bool phoneVerified;
@@ -124,6 +125,7 @@ class Member {
     this.nativePlace = '',
     this.membershipType = 'Active Life Member',
     this.role = 'Member',
+    this.designation = '',
     this.joinedDate = '14 Jan 2024',
     this.verified = true,
     this.phoneVerified = false,
@@ -221,6 +223,7 @@ class Member {
     String? nativePlace,
     String? membershipType,
     String? role,
+    String? designation,
     String? joinedDate,
     bool? verified,
     bool? phoneVerified,
@@ -244,6 +247,7 @@ class Member {
       nativePlace: nativePlace ?? this.nativePlace,
       membershipType: membershipType ?? this.membershipType,
       role: role ?? this.role,
+      designation: designation ?? this.designation,
       joinedDate: joinedDate ?? this.joinedDate,
       verified: verified ?? this.verified,
       phoneVerified: phoneVerified ?? this.phoneVerified,
@@ -310,6 +314,7 @@ class Member {
       nativePlace: json['native_place']?.toString() ?? json['city']?.toString() ?? 'Vapi',
       membershipType: json['membership_type']?.toString() ?? 'Active Life Member',
       role: role,
+      designation: json['designation']?.toString() ?? '',
       joinedDate: json['joined_date']?.toString() ??
           json['created_at']?.toString() ??
           '14 Jan 2024',

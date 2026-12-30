@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/responsive.dart';
+import '../../services/app_version_service.dart';
 import '../../services/repository.dart';
 import '../../widgets/glass_card.dart';
 import '../admin/admin_dashboard_screen.dart';
@@ -87,6 +88,11 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _startSequence() async {
+    // Trigger version check immediately on app open in parallel with splash
+    final versionCheckFuture = AppVersionService.instance.checkForUpdate(
+      force: true,
+    );
+
     // Start logo entrance
     _logoAnimController.forward();
 
@@ -95,6 +101,13 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     await _progressAnimController.forward();
+    if (!mounted) return;
+
+    // Wait briefly if version check is still in flight (max 1.5s)
+    await versionCheckFuture.timeout(
+      const Duration(milliseconds: 1500),
+      onTimeout: () {},
+    );
     if (!mounted) return;
 
     // Brief pause at 100% before cross-fading directly to next screen

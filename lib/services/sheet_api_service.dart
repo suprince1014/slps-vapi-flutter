@@ -314,6 +314,7 @@ class SheetApiService {
   Future<Map<String, dynamic>> updateMemberRole({
     required String memberId,
     required String newRole,
+    String designation = '',
     String adminId = 'Admin',
   }) async {
     return await _post({
@@ -321,6 +322,7 @@ class SheetApiService {
       'member_id': memberId,
       'new_role': newRole,
       'role': newRole,
+      if (designation.trim().isNotEmpty) 'designation': designation.trim(),
       'admin_id': adminId,
     });
   }

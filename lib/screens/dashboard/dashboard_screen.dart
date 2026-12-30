@@ -39,6 +39,7 @@ import '../../widgets/member_events_view.dart';
 import '../../widgets/samaj_social_feed_view.dart';
 import '../../widgets/app_update_banner.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/auth_transition_overlay.dart';
 import '../../widgets/member_hero_card.dart';
 import '../../widgets/profile_photo_picker_dialog.dart';
 import '../../widgets/notice_dialogs.dart';
@@ -515,9 +516,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     unawaited(
       FcmService.instance.unregisterCurrentToken().catchError((_) {}),
     );
+    final userName = _lastLoggedInUser?.firstName ?? 'Member';
     await Future.wait([
       Repository.instance.logout(),
-      Future.delayed(const Duration(milliseconds: 240)),
+      AuthTransitionOverlay.playConfirm(
+        context,
+        title: 'Signed Out Safely',
+        subtitle: 'Goodbye, $userName • Closing Session...',
+        isSignOut: true,
+      ),
     ]);
     if (!mounted) return;
     nav.pushAndRemoveUntil(
@@ -1525,7 +1532,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 : '${user.occupation} • Blood: ${user.bloodGroup}',
             badgeText: famUser != null
                 ? (famUser.isCommitteeRole ? 'COMMITTEE MEMBER' : 'FAMILY')
-                : roleStyle.badgeText,
+                : (user.isCommitteeRole && user.designation.isNotEmpty
+                    ? user.designation.toUpperCase()
+                    : roleStyle.badgeText),
             photo:
                 Repository.instance.currentFamilyMember?.photo ?? user.avatar,
             roleStyle: roleStyle,
@@ -2025,7 +2034,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         : '${user.occupation.isNotEmpty ? user.occupation : user.role} • ${user.bloodGroup.isNotEmpty ? "Blood: ${user.bloodGroup}" : user.membershipType}',
                     badgeText: isFamSession
                         ? (famUser.isCommitteeRole ? 'COMMITTEE MEMBER' : 'FAMILY')
-                        : profileRoleStyle.badgeText,
+                        : (user.isCommitteeRole && user.designation.isNotEmpty
+                            ? user.designation.toUpperCase()
+                            : profileRoleStyle.badgeText),
                     photo: isFamSession ? famUser.photo : user.avatar,
                     roleStyle: profileRoleStyle,
                   ),
@@ -6300,13 +6311,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                   child: DropdownButtonFormField<String>(
                     initialValue: _matrimonialGenderFilter,
                     isExpanded: true,
+                    dropdownColor: AppTheme.surfaceWhite,
+                    iconEnabledColor: AppTheme.ink,
                     decoration: InputDecoration(
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
                       ),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.85),
+                      fillColor: AppTheme.surfaceWhite,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide(color: AppTheme.line),
@@ -8005,6 +8018,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ],
                   ),
                   child: TextField(
+                    style: GoogleFonts.dmSans(
+                      fontSize: 13.5,
+                      color: AppTheme.ink,
+                    ),
                     decoration: InputDecoration(
                       prefixIcon: Icon(
                         Icons.search_rounded,
@@ -8012,8 +8029,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                         color: AppTheme.royalBlue,
                       ),
                       hintText: 'Search members by name, ID, city, native place...',
+                      hintStyle: GoogleFonts.dmSans(
+                        fontSize: 13,
+                        color: AppTheme.muted,
+                      ),
                       filled: true,
-                      fillColor: AppTheme.pureWhite,
+                      fillColor: AppTheme.surfaceWhite,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -8042,7 +8063,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.pureWhite,
+                  color: AppTheme.surfaceWhite,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppTheme.line),
                   boxShadow: [
@@ -8056,6 +8077,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _directorySortBy,
+                    dropdownColor: AppTheme.surfaceWhite,
+                    iconEnabledColor: AppTheme.ink,
                     items: ['ID', 'Name']
                         .map(
                           (s) => DropdownMenuItem(
@@ -9267,58 +9290,70 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _showEditTrusteeDesignationDialog(TrusteeMember t) {
-    final ctrl = TextEditingController(
-      text: t.designation.trim().isNotEmpty ? t.designation.trim() : 'Trustee',
-    );
+    const options = ['Trustee', 'President', 'Vice President'];
+    final current = t.designation.trim();
+    String selected = options.contains(current) ? current : 'Trustee';
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          'Edit Designation',
-          style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              t.name,
-              style: GoogleFonts.dmSans(
-                fontWeight: FontWeight.w600,
-                color: AppTheme.muted,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(
+            'Edit Designation',
+            style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.name,
+                style: GoogleFonts.dmSans(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.muted,
+                ),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: selected,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Designation',
+                ),
+                items: options
+                    .map(
+                      (opt) => DropdownMenuItem(
+                        value: opt,
+                        child: Text(opt),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setDialogState(() => selected = val);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: ctrl,
-              decoration: const InputDecoration(
-                labelText: 'Designation',
-                hintText: 'e.g. Trustee, President, Vice President, Secretary',
-              ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                await Repository.instance.adminAddOrUpdateTrustee(
+                  t.copyWith(designation: selected),
+                );
+                if (mounted) {
+                  showGlassAlert(context, 'Updated designation to "$selected".');
+                }
+              },
+              child: const Text('Save'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final nextDesig = ctrl.text.trim().isNotEmpty
-                  ? ctrl.text.trim()
-                  : 'Trustee';
-              Navigator.of(ctx).pop();
-              await Repository.instance.adminAddOrUpdateTrustee(
-                t.copyWith(designation: nextDesig),
-              );
-              if (mounted) {
-                showGlassAlert(context, 'Updated designation to "$nextDesig".');
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }
@@ -10012,58 +10047,63 @@ class _DashboardScreenState extends State<DashboardScreen>
       opacity: 0.96,
       borderColor: AppTheme.line,
       cornerWaveColor: AppTheme.royalBlue,
-      padding: const EdgeInsets.all(14),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.blueTint,
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: AppTheme.royalBlue.withValues(alpha: 0.18),
-                  width: 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.royalBlue.withValues(alpha: 0.10),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: SizedBox.expand(
+        child: Center(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: AppTheme.blueTint,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: AppTheme.royalBlue.withValues(alpha: 0.18),
+                    width: 1.0,
                   ),
-                ],
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.royalBlue.withValues(alpha: 0.10),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: AppTheme.royalBlue, size: 24),
               ),
-              child: Icon(icon, color: AppTheme.royalBlue, size: 25),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.dmSans(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.ink,
+              const SizedBox(height: 9),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.ink,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.dmSans(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.muted,
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  subtitle,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.muted,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

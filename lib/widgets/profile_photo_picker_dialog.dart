@@ -485,42 +485,27 @@ class _ProfilePhotoPickerDialogState extends State<_ProfilePhotoPickerDialog> {
                   ),
                   color: AppTheme.surfaceWhite,
                 ),
-                child: RepaintBoundary(
-                  key: _cropKey,
-                  child: widget.isSquare
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: SizedBox(
-                            width: _previewSize,
-                            height: _previewSize,
-                            child: _hasActivePhoto
-                                ? InteractiveViewer(
-                                    transformationController: _transformCtrl,
-                                    minScale: 1.0,
-                                    maxScale: 3.0,
-                                    panEnabled: true,
-                                    scaleEnabled: true,
-                                    child: _buildPreviewContent(),
-                                  )
-                                : _buildPreviewContent(),
-                          ),
-                        )
-                      : ClipOval(
-                          child: SizedBox(
-                            width: _previewSize,
-                            height: _previewSize,
-                            child: _hasActivePhoto
-                                ? InteractiveViewer(
-                                    transformationController: _transformCtrl,
-                                    minScale: 1.0,
-                                    maxScale: 3.0,
-                                    panEnabled: true,
-                                    scaleEnabled: true,
-                                    child: _buildPreviewContent(),
-                                  )
-                                : _buildPreviewContent(),
-                          ),
-                        ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    widget.isSquare ? 10 : _previewSize / 2,
+                  ),
+                  child: RepaintBoundary(
+                    key: _cropKey,
+                    child: SizedBox(
+                      width: _previewSize,
+                      height: _previewSize,
+                      child: _hasActivePhoto
+                          ? InteractiveViewer(
+                              transformationController: _transformCtrl,
+                              minScale: 1.0,
+                              maxScale: 3.0,
+                              panEnabled: true,
+                              scaleEnabled: true,
+                              child: _buildPreviewContent(),
+                            )
+                          : _buildPreviewContent(),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

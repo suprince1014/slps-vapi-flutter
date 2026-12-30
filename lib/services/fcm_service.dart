@@ -216,6 +216,14 @@ class FcmService {
     _lastRole = role;
 
     try {
+      if (Platform.isIOS) {
+        // On iOS, APNs token is registered asynchronously after permission grant.
+        String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        for (var i = 0; i < 6 && apnsToken == null; i++) {
+          await Future.delayed(const Duration(milliseconds: 500));
+          apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        }
+      }
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.trim().isEmpty) return;
       await _sendTokenToBackend(
@@ -279,6 +287,14 @@ class FcmService {
     _lastRole = null;
     if (!_firebaseReady || !_isSupportedPlatform) return;
     try {
+      if (Platform.isIOS) {
+        // On iOS, APNs token is registered asynchronously after permission grant.
+        String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        for (var i = 0; i < 6 && apnsToken == null; i++) {
+          await Future.delayed(const Duration(milliseconds: 500));
+          apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        }
+      }
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null && token.trim().isNotEmpty) {
         await SheetApiService.instance.unregisterFcmToken(token: token.trim());

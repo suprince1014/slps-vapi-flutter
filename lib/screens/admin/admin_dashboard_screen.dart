@@ -12,6 +12,7 @@ import '../../widgets/glass_toast.dart';
 import '../../widgets/trustee_photo_avatar.dart';
 import '../../widgets/profile_photo_picker_dialog.dart';
 import '../../widgets/admin_entity_dialogs.dart';
+import '../../widgets/auth_transition_overlay.dart';
 import '../../widgets/admin_member_sandbox.dart';
 import '../../widgets/family_qr_widgets.dart';
 import '../../widgets/notice_dialogs.dart';
@@ -47,7 +48,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   String _trusteeSearchQuery = '';
   String _ecosystemSearchQuery = '';
   String _selectedRoleFilter = 'All';
-  String _selectedSortBy = 'Name';
+  String _selectedSortBy = 'ID';
   int _ecosystemSubTab = 0; // 0: Businesses, 1: Job Portal, 2: Matrimonial
   bool _isSyncingLive = false;
   Timer? _liveSyncTimer;
@@ -630,7 +631,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           );
                           await Future.wait([
                             Repository.instance.logoutAdmin(),
-                            Future.delayed(const Duration(milliseconds: 240)),
+                            AuthTransitionOverlay.playConfirm(
+                              context,
+                              title: 'Signed Out Safely',
+                              subtitle: 'Goodbye, Chief Admin • Closing Session...',
+                              isSignOut: true,
+                            ),
                           ]);
                           if (!mounted) return;
                           nav.pushAndRemoveUntil(
@@ -1231,19 +1237,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       enableBlur: false,
       colorSpec: spec,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.ink)),
-          const SizedBox(height: 1),
-          Text(subtitle, style: GoogleFonts.dmSans(fontSize: 10.5, color: AppTheme.muted), overflow: TextOverflow.ellipsis),
-        ],
+      child: Center(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.dmSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.ink),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.dmSans(fontSize: 10.5, color: AppTheme.muted),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -3156,7 +3178,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                             name: t.name,
                             width: 64,
                             height: 64,
-                            borderRadius: 10,
+                            borderRadius: 0,
                             fallbackBgColor: AppTheme.goldLight,
                             fallbackTextColor: AppTheme.gold,
                             circleFallback: false,

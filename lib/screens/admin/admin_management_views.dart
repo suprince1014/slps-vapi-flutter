@@ -180,7 +180,7 @@ class _AdminManageMembersViewState extends State<AdminManageMembersView> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedFilter = 'All';
-  String _sortBy = 'Name';
+  String _sortBy = 'ID';
   bool _isSyncing = false;
   final Set<String> _verifyingIds = {};
   final Set<String> _roleUpdatingIds = {};
@@ -2175,7 +2175,7 @@ class _AdminManageTrusteesViewState extends State<AdminManageTrusteesView> {
                             name: t.name,
                             width: 60,
                             height: 60,
-                            borderRadius: 10,
+                            borderRadius: 0,
                             fallbackBgColor: AppTheme.goldLight,
                             fallbackTextColor: AppTheme.gold,
                             circleFallback: false,
