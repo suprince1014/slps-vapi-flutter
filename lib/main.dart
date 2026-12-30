@@ -89,8 +89,10 @@ class _SlpsAppState extends State<SlpsApp> with WidgetsBindingObserver {
           final args = settings.arguments as Map<String, dynamic>?;
           final initialTab = args?['initialTab'] as int? ?? 0;
           final highlightNoticeId = args?['highlightNoticeId'] as String?;
-          return MaterialPageRoute(
-            builder: (_) => DashboardScreen(
+          return PageRouteBuilder(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => DashboardScreen(
               initialTabIndex: initialTab,
               highlightNoticeId: highlightNoticeId,
             ),

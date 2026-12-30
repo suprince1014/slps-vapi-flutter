@@ -622,31 +622,11 @@ class _LoginScreenState extends State<LoginScreen> {
     _fadeNavigateReplace(const DashboardScreen());
   }
 
-  Route<T> _buildSmoothRoute<T>(Widget destination, {int durationMs = 480}) {
+  Route<T> _buildSmoothRoute<T>(Widget destination, {int durationMs = 0}) {
     return PageRouteBuilder<T>(
-      transitionDuration: Duration(milliseconds: durationMs),
-      reverseTransitionDuration: Duration(milliseconds: (durationMs * 0.85).round()),
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
       pageBuilder: (context, animation, secondaryAnimation) => destination,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.0, 0.035),
-              end: Offset.zero,
-            ).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
-              child: child,
-            ),
-          ),
-        );
-      },
     );
   }
 

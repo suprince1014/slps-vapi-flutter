@@ -37,7 +37,6 @@ import '../../widgets/admin_social_settings_view.dart';
 import '../../widgets/lazy_paginated_list.dart';
 import '../../widgets/member_events_view.dart';
 import '../../widgets/samaj_social_feed_view.dart';
-import '../../widgets/app_update_banner.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/auth_transition_overlay.dart';
 import '../../widgets/member_hero_card.dart';
@@ -736,7 +735,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                   bottom: false,
                   child: ResponsiveContentFrame(
                     maxWidth: 960,
-                    child: _buildActiveTab(user),
+                    child: IndexedStack(
+                      index: _selectedTab == 0 ? 0 : 1,
+                      children: [
+                        _buildOverviewTab(user),
+                        _selectedTab == 0
+                            ? const SizedBox.shrink()
+                            : _buildActiveTab(user),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1515,7 +1522,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             OfflineStatusBanner(
               onRetry: _refreshDirectoryFromSheets,
             ),
-          const AppUpdateBanner(),
           if (showAdsBox && activeAds.isNotEmpty) ...[
             AdsBox(ads: activeAds),
             SizedBox(height: AppResponsive.isCompactPhone(context) ? 12 : 14),
@@ -1686,27 +1692,40 @@ class _DashboardScreenState extends State<DashboardScreen>
                 wide: 4,
               );
               final extent = (132.0 * scale).clamp(128.0, 185.0);
-              return GridView.builder(
-                itemCount: moduleCards.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  mainAxisExtent: extent,
-                ),
-                itemBuilder: (context, index) {
-                  final item = moduleCards[index];
-                  return _buildDashboardModuleCard(
-                    title: item['title'] as String,
-                    subtitle: item['subtitle'] as String,
-                    icon: item['icon'] as IconData,
-                    colorSpec: AppTheme.cardSpecAt(index),
-                    onTap: () =>
-                        setState(() => _selectedTab = item['tabIndex'] as int),
-                  );
-                },
+              final rows = <Widget>[];
+              for (var i = 0; i < moduleCards.length; i += cols) {
+                if (i > 0) rows.add(const SizedBox(height: 12));
+                final rowChildren = <Widget>[];
+                for (var c = 0; c < cols; c++) {
+                  if (c > 0) rowChildren.add(const SizedBox(width: 12));
+                  final idx = i + c;
+                  if (idx < moduleCards.length) {
+                    final item = moduleCards[idx];
+                    rowChildren.add(
+                      Expanded(
+                        child: SizedBox(
+                          height: extent,
+                          child: _buildDashboardModuleCard(
+                            title: item['title'] as String,
+                            subtitle: item['subtitle'] as String,
+                            icon: item['icon'] as IconData,
+                            colorSpec: AppTheme.cardSpecAt(idx),
+                            onTap: () => setState(
+                              () => _selectedTab = item['tabIndex'] as int,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  } else {
+                    rowChildren.add(const Expanded(child: SizedBox.shrink()));
+                  }
+                }
+                rows.add(Row(children: rowChildren));
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: rows,
               );
             },
           ),
@@ -9041,11 +9060,38 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
 
+  String _resolveTrusteeAvatar(TrusteeMember t) {
+    final direct = t.photo.trim();
+    final tId = t.memberId.trim().toLowerCase();
+    final tPhone = t.phone.replaceAll(RegExp(r'\D+'), '');
+    final tName = t.name.trim().toLowerCase();
+    for (final m in Repository.instance.allMembers) {
+      final mAvatar = m.avatar.trim();
+      if (mAvatar.isEmpty) continue;
+      final mId = m.id.trim().toLowerCase();
+      final mPhone = m.phone.replaceAll(RegExp(r'\D+'), '');
+      final mName = m.fullName.trim().toLowerCase();
+      final matches = (tId.isNotEmpty && mId == tId) ||
+          (tPhone.length >= 10 &&
+              mPhone.length >= 10 &&
+              mPhone.endsWith(tPhone.substring(tPhone.length - 10))) ||
+          (tName.isNotEmpty && mName == tName);
+      if (matches) {
+        if (direct.isEmpty || mAvatar.length > direct.length) {
+          return mAvatar;
+        }
+        return direct;
+      }
+    }
+    return direct;
+  }
+
   // ==========================================================
   // TAB 9: BOARD OF TRUSTEES
   // ==========================================================
   Widget _buildTrusteesTab() {
     final trustees = Repository.instance.trustees;
+    final isStaffAdmin = Repository.instance.isUserAdmin;
     if (trustees.isEmpty) {
       return RefreshIndicator(
         onRefresh: _refreshDirectoryFromSheets,
@@ -9065,225 +9111,256 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       );
     }
-    return RefreshIndicator(
+    return LazyPaginatedListView<TrusteeMember>(
+      items: trustees,
+      pageSize: 15,
       onRefresh: _refreshDirectoryFromSheets,
-      color: AppTheme.greenDark,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final pagePad = AppResponsive.pagePadding(context);
-          final crossAxisCount = width >= 1000 ? 4 : (width >= 600 ? 3 : 2);
-          final cardWidth =
-              (width - pagePad * 2 - 12.0 * (crossAxisCount - 1)) /
-              crossAxisCount;
-          final trusteeExtent =
-              cardWidth + 96.0 * AppResponsive.textScale(context);
-          return GridView.builder(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              pagePad,
-              16,
-              pagePad,
-              AppResponsive.scrollBottomPadding(context, extra: 20),
-            ),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: trusteeExtent,
-            ),
-            itemCount: trustees.length,
-            itemBuilder: (context, index) {
-              final t = trustees[index];
-              final designation = t.designation.trim().isNotEmpty
-                  ? t.designation.trim()
-                  : 'Trustee';
-              final isHighlighted =
-                  designation == 'President' || designation == 'Vice President';
-              final isStaffAdmin = Repository.instance.isUserAdmin;
+      refreshColor: AppTheme.greenDark,
+      padding: EdgeInsets.fromLTRB(
+        AppResponsive.pagePadding(context),
+        16,
+        AppResponsive.pagePadding(context),
+        AppResponsive.scrollBottomPadding(context, extra: 20),
+      ),
+      itemBuilder: (context, t, index) {
+        final designation = t.designation.trim().isNotEmpty
+            ? t.designation.trim()
+            : 'Trustee';
+        final roleStyle = MemberRoleStyle.fromRole('Trustee');
+        final isHighlighted =
+            designation == 'President' || designation == 'Vice President';
+        final matchedPhoto = _resolveTrusteeAvatar(t);
 
-              return Material(
-                color: AppTheme.surfaceWhite,
-                borderRadius: BorderRadius.circular(14),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _showTrusteePhotoDialog(t, designation),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isHighlighted
-                            ? AppTheme.terracotta
-                            : AppTheme.line,
-                        width: isHighlighted ? 1.5 : 1,
+        return GlassCard(
+          onTap: () => _showTrusteePhotoDialog(t, designation, matchedPhoto),
+          padding: const EdgeInsets.all(14),
+          borderRadius: 12,
+          colorSpec: AppTheme.cardSpecAt(index + 1),
+          borderColor: isHighlighted
+              ? AppTheme.terracotta.withValues(alpha: 0.65)
+              : roleStyle.accentColor.withValues(alpha: 0.45),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () =>
+                        _showTrusteePhotoDialog(t, designation, matchedPhoto),
+                    child: ProfileAvatar(
+                      photo: matchedPhoto,
+                      name: t.name,
+                      radius: 26,
+                      fallbackBgColor: roleStyle.accentColor.withValues(
+                        alpha: 0.14,
                       ),
-                    ),
-                    child: Stack(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AspectRatio(
-                              aspectRatio: 1.0,
-                              child: Container(
-                                color: AppTheme.surfaceAlt,
-                                child: TrusteePhotoAvatar(
-                                  photo: t.photo,
-                                  name: t.name,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  borderRadius: 0,
-                                  fallbackBgColor: AppTheme.blueTint,
-                                  fallbackTextColor: AppTheme.royalBlue,
-                                  circleFallback: false,
-                                  fullResolution: true,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  8,
-                                  10,
-                                  10,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      t.name,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.dmSans(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13,
-                                        height: 1.2,
-                                        color: AppTheme.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      designation,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.dmSans(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.2,
-                                        color: isHighlighted
-                                            ? AppTheme.terracotta
-                                            : AppTheme.royalBlue,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (isStaffAdmin)
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: IconButton(
-                              icon: const Icon(
-                                Icons.edit_outlined,
-                                size: 18,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black54,
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                              tooltip: 'Edit Designation',
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              padding: EdgeInsets.zero,
-                              onPressed: () =>
-                                  _showEditTrusteeDesignationDialog(t),
-                            ),
-                          ),
-                      ],
+                      fallbackTextColor: roleStyle.accentColor,
                     ),
                   ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  void _showTrusteePhotoDialog(TrusteeMember t, String designation) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppTheme.surfaceWhite,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 1.0,
-              child: TrusteePhotoAvatar(
-                photo: t.photo,
-                name: t.name,
-                width: double.infinity,
-                height: double.infinity,
-                borderRadius: 0,
-                fallbackBgColor: AppTheme.blueTint,
-                fallbackTextColor: AppTheme.royalBlue,
-                circleFallback: false,
-                fullResolution: true,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: Row(
-                children: [
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          t.name,
-                          style: GoogleFonts.dmSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.ink,
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                t.name,
+                                style: GoogleFonts.dmSans(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: AppTheme.ink,
+                                ),
+                              ),
+                            ),
+                            if (isStaffAdmin)
+                              IconButton(
+                                icon: Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: AppTheme.muted,
+                                ),
+                                tooltip: 'Edit Designation',
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                padding: EdgeInsets.zero,
+                                onPressed: () =>
+                                    _showEditTrusteeDesignationDialog(t),
+                              ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          designation,
-                          style: GoogleFonts.dmSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.royalBlue,
-                          ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (designation.toLowerCase() != 'trustee')
+                              Text(
+                                designation,
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isHighlighted
+                                      ? AppTheme.terracotta
+                                      : roleStyle.accentColor,
+                                ),
+                              ),
+                            _buildRoleBadgePill(roleStyle),
+                          ],
                         ),
+                        if (t.address.trim().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            t.address.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.dmSans(
+                              fontSize: 12,
+                              color: AppTheme.muted,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Close'),
-                  ),
                 ],
               ),
+              if (t.bio.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  t.bio.trim(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 12.5,
+                    color: AppTheme.muted,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showTrusteePhotoDialog(
+    TrusteeMember t,
+    String designation,
+    String photo,
+  ) {
+    final roleStyle = MemberRoleStyle.fromRole('Trustee');
+    showBlurredDialog(
+      context: context,
+      barrierDismissible: true,
+      blurSigma: 8.0,
+      builder: (ctx) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Circular full-resolution image with no square background
+                Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      width: 3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.38),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: TrusteePhotoAvatar(
+                      photo: photo,
+                      name: t.name,
+                      width: 240,
+                      height: 240,
+                      borderRadius: 120,
+                      fallbackBgColor: roleStyle.accentColor.withValues(
+                        alpha: 0.22,
+                      ),
+                      fallbackTextColor: Colors.white,
+                      circleFallback: true,
+                      fullResolution: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  t.name,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    designation,
+                    style: GoogleFonts.dmSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                  ),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: Text(
+                    'Close',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

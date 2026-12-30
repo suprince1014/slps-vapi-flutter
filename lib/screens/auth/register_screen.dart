@@ -196,31 +196,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // 3. Dashboard is NOT accessed; redirect with smooth fade+slide animation to Admin Contact screen
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 520),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
         pageBuilder: (context, animation, secondaryAnimation) =>
             PendingVerificationScreen(
           pendingMember: newMember,
           phone10: phone10,
         ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.0, 0.035),
-                end: Offset.zero,
-              ).animate(curved),
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
-                child: child,
-              ),
-            ),
-          );
-        },
       ),
     );
   }

@@ -55,9 +55,9 @@ class AppVersionService extends ChangeNotifier {
   AppVersionService._();
   static final AppVersionService instance = AppVersionService._();
 
-  /// Installed app version fallback matching `pubspec.yaml` (`version: 1.0.8+8`).
-  static const String currentVersion = '1.0.8';
-  static const int currentBuild = 8;
+  /// Installed app version fallback matching `pubspec.yaml` (`version: 1.2.0+9`).
+  static const String currentVersion = '1.2.0';
+  static const int currentBuild = 9;
   static const String iosBundleId = 'com.slpsvapi.app';
   static String get currentVersionTag => '$currentVersion+$currentBuild';
   static String get displayVersion => currentVersion;

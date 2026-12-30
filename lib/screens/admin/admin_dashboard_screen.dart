@@ -19,7 +19,6 @@ import '../../widgets/notice_dialogs.dart';
 import '../../widgets/ads_upload_section.dart';
 import '../../widgets/admin_social_settings_view.dart';
 import '../../widgets/samaj_social_feed_view.dart';
-import '../../widgets/app_update_banner.dart';
 import '../../services/app_version_service.dart';
 import '../../services/repository.dart';
 import '../../services/fcm_service.dart';
@@ -1005,7 +1004,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppUpdateBanner(),
           // Admin Executive Welcome Card matching User Dashboard
           MemberHeroCard(
             name: Repository.instance.isChiefAdmin

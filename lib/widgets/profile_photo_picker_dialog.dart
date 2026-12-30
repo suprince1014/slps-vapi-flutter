@@ -307,14 +307,9 @@ class _ProfilePhotoPickerDialogState extends State<_ProfilePhotoPickerDialog> {
         return;
       }
 
-      // Render crisp HD crop for highResolution (e.g. Matrimonial biodata) or
-      // compact crop for avatar fields.
-      final ratios = widget.highResolution
-          ? const [3.0, 2.5, 2.0]
-          : (widget.isSquare
-              ? const [2.0, 1.6, 1.3, 1.0, 0.75]
-              : const [1.5, 1.0, 0.75, 0.55]);
-      final maxBase64Len = widget.highResolution ? 900000 : 46000;
+      // Render crisp full-resolution HD crop for all profile & trustee photos.
+      const ratios = [3.0, 2.5, 2.0];
+      const maxBase64Len = 900000;
       String? dataUri;
       for (final ratio in ratios) {
         final image = await boundary.toImage(pixelRatio: ratio);

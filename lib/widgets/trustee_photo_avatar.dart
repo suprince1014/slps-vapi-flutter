@@ -24,7 +24,7 @@ class TrusteePhotoAvatar extends StatelessWidget {
     this.fallbackBgColor,
     this.fallbackTextColor,
     this.circleFallback = true,
-    this.fullResolution = false,
+    this.fullResolution = true,
   });
 
   String _initials() {
