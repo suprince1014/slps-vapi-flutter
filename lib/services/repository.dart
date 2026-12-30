@@ -283,7 +283,8 @@ class Repository extends ChangeNotifier {
     return isUserAdmin || isUserCommittee;
   }
 
-  bool get isUserTrustee => _currentUser?.isTrusteeRole ?? false;
+  bool get isUserTrustee =>
+      !isFamilyMemberSession && (_currentUser?.isTrusteeRole ?? false);
 
   bool authenticateAdmin(String username, String password) {
     final trimmedUser = username.trim();

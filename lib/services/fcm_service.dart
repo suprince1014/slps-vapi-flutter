@@ -104,7 +104,13 @@ class FcmService {
       handleNotificationRoute(msg.data);
     });
     messaging.onTokenRefresh.listen((newToken) {
-      final memberId = _lastMemberId ?? Repository.instance.currentUser?.id;
+      final repo = Repository.instance;
+      final memberId = _lastMemberId ??
+          (repo.isChiefAdmin
+              ? 'SLPS-ADMIN-01'
+              : (repo.isFamilyMemberSession
+                  ? repo.currentFamilyMember?.id
+                  : repo.currentUser?.id));
       if (memberId != null && memberId.isNotEmpty) {
         _sendTokenToBackend(
           token: newToken,
@@ -208,7 +214,11 @@ class FcmService {
     final repo = Repository.instance;
     final memberId =
         overrideMemberId ??
-        (repo.isChiefAdmin ? 'SLPS-ADMIN-01' : repo.currentUser?.id);
+        (repo.isChiefAdmin
+            ? 'SLPS-ADMIN-01'
+            : (repo.isFamilyMemberSession
+                ? repo.currentFamilyMember?.id
+                : repo.currentUser?.id));
     if (memberId == null || memberId.trim().isEmpty) return;
 
     final role = overrideRole ?? _resolveCurrentRole();
