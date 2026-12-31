@@ -40,6 +40,13 @@ class FcmService {
   bool _firebaseReady = false;
   String? _lastMemberId;
   String? _lastRole;
+  final Map<String, DateTime> _recentPushTypes = <String, DateTime>{};
+
+  bool wasRecentlyPushed(String type, {Duration window = const Duration(seconds: 20)}) {
+    final ts = _recentPushTypes[type.toLowerCase()];
+    if (ts == null) return false;
+    return DateTime.now().difference(ts) < window;
+  }
 
   bool get _isSupportedPlatform {
     if (kIsWeb) return false;
@@ -129,6 +136,18 @@ class FcmService {
   }
 
   Future<void> _onForegroundMessage(RemoteMessage message) async {
+    final type = (message.data['type'] ?? '').toString().trim().toLowerCase();
+    if (type.isNotEmpty) {
+      _recentPushTypes[type] = DateTime.now();
+    }
+
+    // On iOS, setForegroundNotificationPresentationOptions(alert: true)
+    // already renders messages that include a `notification` payload.
+    // Showing a second local notification would duplicate it.
+    if (Platform.isIOS && message.notification != null) {
+      return;
+    }
+
     final notification = message.notification;
     final title =
         notification?.title ?? message.data['title']?.toString() ?? '';
@@ -229,10 +248,11 @@ class FcmService {
       if (Platform.isIOS) {
         // On iOS, APNs token is registered asynchronously after permission grant.
         String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
-        for (var i = 0; i < 6 && apnsToken == null; i++) {
+        for (var i = 0; i < 12 && apnsToken == null; i++) {
           await Future.delayed(const Duration(milliseconds: 500));
           apnsToken = await FirebaseMessaging.instance.getAPNSToken();
         }
+        if (apnsToken == null) return;
       }
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.trim().isEmpty) return;
@@ -300,10 +320,11 @@ class FcmService {
       if (Platform.isIOS) {
         // On iOS, APNs token is registered asynchronously after permission grant.
         String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
-        for (var i = 0; i < 6 && apnsToken == null; i++) {
+        for (var i = 0; i < 12 && apnsToken == null; i++) {
           await Future.delayed(const Duration(milliseconds: 500));
           apnsToken = await FirebaseMessaging.instance.getAPNSToken();
         }
+        if (apnsToken == null) return;
       }
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null && token.trim().isNotEmpty) {

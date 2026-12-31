@@ -1584,6 +1584,12 @@ class Repository extends ChangeNotifier {
     await prefs.setString(_sessionUserKey, jsonEncode(member.toJson()));
     await prefs.remove(_sessionFamilyKey);
     notifyListeners();
+    unawaited(
+      FcmService.instance.syncTokenWithBackend(
+        overrideMemberId: member.id,
+        overrideRole: member.role,
+      ),
+    );
     try {
       await syncFamilyMembersFromSheets(headMemberId: member.id)
           .timeout(const Duration(seconds: 4));
@@ -1631,6 +1637,12 @@ class Repository extends ChangeNotifier {
       jsonEncode(_familyMembers.map((e) => e.toJson()).toList()),
     );
     notifyListeners();
+    unawaited(
+      FcmService.instance.syncTokenWithBackend(
+        overrideMemberId: normalizedFamily.id,
+        overrideRole: normalizedFamily.role,
+      ),
+    );
     try {
       await syncFamilyMembersFromSheets(headMemberId: headMember.id)
           .timeout(const Duration(seconds: 4));
@@ -2318,6 +2330,7 @@ class Repository extends ChangeNotifier {
         ),
       );
     }
+    unawaited(FcmService.instance.unregisterCurrentToken());
     _currentUser = null;
     _currentFamilyMember = null;
     _isAdminSession = false;
@@ -3111,8 +3124,20 @@ class Repository extends ChangeNotifier {
             targetTab: 'profile',
           ),
         );
-        // Note: Backend (api.php) already sends the FCM push notification for role changes,
-        // so we do not call FcmService.instance.showLocalNotification here to avoid duplicates.
+        if (!FcmService.instance.wasRecentlyPushed('role_change')) {
+          unawaited(
+            FcmService.instance.showLocalNotification(
+              id: 'role_${fresh.id}_$newRole'.hashCode,
+              title: title,
+              body: body,
+              data: <String, dynamic>{
+                'type': 'role_change',
+                'role': newRole,
+                'member_id': fresh.id,
+              },
+            ),
+          );
+        }
         notifyListeners();
         syncWithGoogleSheets().catchError((_) => _allMembers.length);
       }

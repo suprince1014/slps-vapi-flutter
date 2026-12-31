@@ -434,6 +434,7 @@ class JobProfile {
 class MatrimonialProfile {
   final String id;
   final String name;
+  final String phone;
   final String gender;
   final String dob;
   final String height;
@@ -475,6 +476,7 @@ class MatrimonialProfile {
   MatrimonialProfile({
     required this.id,
     required this.name,
+    this.phone = '',
     required this.gender,
     required this.dob,
     required this.height,
@@ -505,6 +507,7 @@ class MatrimonialProfile {
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
+    'phone': phone,
     'gender': gender,
     'dob': dob,
     'height': height,
@@ -536,6 +539,7 @@ class MatrimonialProfile {
       MatrimonialProfile(
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? '',
+        phone: json['phone']?.toString() ?? '',
         gender: json['gender']?.toString() ?? 'Male',
         dob: (json['dob']?.toString() ?? '').replaceFirst(RegExp(r"^'+"), ''),
         height: json['height']?.toString() ?? "5 ft 8 in",
@@ -577,6 +581,7 @@ class MatrimonialProfile {
   MatrimonialProfile copyWith({
     String? id,
     String? name,
+    String? phone,
     String? gender,
     String? dob,
     String? height,
@@ -605,6 +610,7 @@ class MatrimonialProfile {
   }) => MatrimonialProfile(
     id: id ?? this.id,
     name: name ?? this.name,
+    phone: phone ?? this.phone,
     gender: gender ?? this.gender,
     dob: dob ?? this.dob,
     height: height ?? this.height,

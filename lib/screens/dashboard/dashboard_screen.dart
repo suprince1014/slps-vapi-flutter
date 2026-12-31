@@ -6474,15 +6474,64 @@ class _DashboardScreenState extends State<DashboardScreen>
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  m.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.dmSans(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                    color: AppTheme.ink,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      m.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.dmSans(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                        color: AppTheme.ink,
+                                      ),
+                                    ),
+                                    if (m.phone.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      InkWell(
+                                        onTap: () => launchPhoneCall(
+                                          context,
+                                          m.phone.trim(),
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.phone_rounded,
+                                                size: 12,
+                                                color: AppTheme.primaryBlue,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(
+                                                  m.phone.trim(),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.dmSans(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppTheme.primaryBlue,
+                                                    decoration:
+                                                        TextDecoration.underline,
+                                                    decorationColor: AppTheme
+                                                        .primaryBlue
+                                                        .withValues(alpha: 0.5),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                               if (!canManage) ...[
@@ -6713,6 +6762,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                       _buildBiodataSectionCard(
                         title: 'Personal & Physical',
                         rows: [
+                          if (m.phone.trim().isNotEmpty)
+                            'Phone: ${m.phone.trim()}',
                           'Gender: ${m.gender}',
                           'Birth Date: ${formatDisplayDob(m.dob)}',
                           'Height: ${m.height} • Weight: ${m.weight} kg',
@@ -6846,6 +6897,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void _openRegisterMatrimonialDialog(Member user) {
     final nameCtrl = TextEditingController(text: user.fullName);
+    final phoneCtrl = TextEditingController(text: user.phone);
     final dobCtrl = TextEditingController(
       text: formatDisplayDob(user.dateOfBirth),
     );
@@ -6961,6 +7013,17 @@ class _DashboardScreenState extends State<DashboardScreen>
                     controller: nameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Candidate Full Name *',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number',
+                      hintText: 'e.g. +91 9876543210',
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -7297,6 +7360,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   MatrimonialProfile(
                     id: newId,
                     name: nameCtrl.text.trim(),
+                    phone: phoneCtrl.text.trim(),
                     gender: selectedGender,
                     dob: normalizedDob,
                     height: selectedHeight,
@@ -7361,6 +7425,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
 
     final nameCtrl = TextEditingController(text: m.name);
+    final phoneCtrl = TextEditingController(text: m.phone);
     final dobCtrl = TextEditingController(text: formatDisplayDob(m.dob));
     final weightCtrl = TextEditingController(text: m.weight.toString());
     final maternalCtrl = TextEditingController(text: m.maternalSurname);
@@ -7487,6 +7552,17 @@ class _DashboardScreenState extends State<DashboardScreen>
                     controller: nameCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Candidate Full Name *',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number',
+                      hintText: 'e.g. +91 9876543210',
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -7817,6 +7893,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 }
                 final updated = m.copyWith(
                   name: nameCtrl.text.trim(),
+                  phone: phoneCtrl.text.trim(),
                   gender: selectedGender,
                   dob: normalizedDob,
                   height: selectedHeight,

@@ -18,6 +18,7 @@ import '../../widgets/family_qr_widgets.dart';
 import '../../widgets/notice_dialogs.dart';
 import '../../widgets/ads_upload_section.dart';
 import '../../widgets/admin_social_settings_view.dart';
+import '../../widgets/chief_admin_notifier_tab.dart';
 import '../../widgets/samaj_social_feed_view.dart';
 import '../../services/app_version_service.dart';
 import '../../services/repository.dart';
@@ -83,6 +84,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     {'title': 'Manage Ads', 'icon': Icons.ad_units_outlined, 'activeIcon': Icons.ad_units},
     {'title': 'Social Media (FB & IG)', 'icon': Icons.hub_outlined, 'activeIcon': Icons.hub},
     {'title': 'Samaj Social Feed', 'icon': Icons.public_outlined, 'activeIcon': Icons.public},
+    {'title': 'Notifier', 'icon': Icons.notifications_active_outlined, 'activeIcon': Icons.notifications_active},
   ];
 
   @override
@@ -774,6 +776,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         );
       case 10:
         return const SamajSocialFeedView();
+      case 11:
+        return const ChiefAdminNotifierTab();
       default:
         return _buildOverviewTab(
           total: totalCount,
@@ -867,7 +871,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             itemCount: _tabs.length,
             itemBuilder: (context, index) {
-              if (index == 7 && !Repository.instance.isChiefAdmin) {
+              if ((index == 7 || index == 11) && !Repository.instance.isChiefAdmin) {
                 return const SizedBox.shrink();
               }
               final tab = _tabs[index];

@@ -675,6 +675,8 @@ class _AdminJobFormDialogState extends State<_AdminJobFormDialog> {
             children: [
               TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Candidate Name *', isDense: true, border: OutlineInputBorder())),
               const SizedBox(height: 10),
+              TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number', isDense: true, border: OutlineInputBorder())),
+              const SizedBox(height: 10),
               TextField(controller: _posCtrl, decoration: const InputDecoration(labelText: 'Position / Role *', isDense: true, border: OutlineInputBorder())),
               const SizedBox(height: 10),
               TextField(controller: _compCtrl, decoration: const InputDecoration(labelText: 'Company', isDense: true, border: OutlineInputBorder())),
@@ -742,6 +744,7 @@ class _AdminMatrimonialFormDialog extends StatefulWidget {
 class _AdminMatrimonialFormDialogState
     extends State<_AdminMatrimonialFormDialog> {
   late final TextEditingController _nameCtrl;
+  late final TextEditingController _phoneCtrl;
   late final TextEditingController _dobCtrl;
   late final TextEditingController _heightCtrl;
   late final TextEditingController _qualCtrl;
@@ -757,6 +760,7 @@ class _AdminMatrimonialFormDialogState
     super.initState();
     final e = widget.editing;
     _nameCtrl = TextEditingController(text: e?.name ?? '');
+    _phoneCtrl = TextEditingController(text: e?.phone ?? '');
     _dobCtrl = TextEditingController(text: formatDisplayDob(e?.dob ?? ''));
     _heightCtrl = TextEditingController(text: e?.height ?? '5 ft 8 in');
     _qualCtrl = TextEditingController(text: e?.qualification ?? '');
@@ -770,6 +774,7 @@ class _AdminMatrimonialFormDialogState
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _phoneCtrl.dispose();
     _dobCtrl.dispose();
     _heightCtrl.dispose();
     _qualCtrl.dispose();
@@ -789,6 +794,7 @@ class _AdminMatrimonialFormDialogState
       final item = MatrimonialProfile(
         id: editing?.id ?? 'MAT-${DateTime.now().millisecondsSinceEpoch}',
         name: _nameCtrl.text.trim(),
+        phone: _phoneCtrl.text.trim(),
         gender: _gender,
         dob: _dobCtrl.text.trim(),
         height: _heightCtrl.text.trim(),
@@ -828,6 +834,8 @@ class _AdminMatrimonialFormDialogState
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Candidate Name *', isDense: true, border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone Number', isDense: true, border: OutlineInputBorder())),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _gender,

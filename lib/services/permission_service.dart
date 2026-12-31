@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -97,7 +98,15 @@ class AppPermissionService {
     if (!_isMobilePlatform) return true;
     try {
       final status = await Permission.notification.status;
-      return status.isGranted;
+      if (status.isGranted || status.isProvisional) return true;
+      if (Platform.isIOS) {
+        final settings =
+            await FirebaseMessaging.instance.getNotificationSettings();
+        return settings.authorizationStatus ==
+                AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
+      }
+      return false;
     } catch (_) {
       return false;
     }

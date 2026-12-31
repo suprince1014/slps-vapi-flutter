@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
 import 'services/app_version_service.dart';
@@ -17,6 +19,7 @@ void main() async {
   await AppVersionService.instance.ensureLoaded();
   await Repository.instance.initialize();
   await FcmService.instance.initialize();
+  unawaited(FcmService.instance.syncTokenWithBackend());
   runApp(const SlpsApp());
 }
 
@@ -45,6 +48,7 @@ class _SlpsAppState extends State<SlpsApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       AppVersionService.instance.checkForUpdate(force: true);
+      unawaited(FcmService.instance.syncTokenWithBackend());
     }
   }
 

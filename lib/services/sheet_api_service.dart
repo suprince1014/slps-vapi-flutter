@@ -844,6 +844,76 @@ class SheetApiService {
     return await _post({'action': 'unregisterFcmToken', 'token': token});
   }
 
+  /// Fetch saved Chief Admin custom notification templates.
+  Future<List<Map<String, dynamic>>?> getCustomNotifications({
+    required String actorId,
+  }) async {
+    try {
+      final uri = Uri.parse(
+        '$webAppUrl?action=getCustomNotifications&actor_id=${Uri.encodeQueryComponent(actorId)}',
+      );
+      final response = await _doGet(uri).timeout(const Duration(seconds: 25));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map &&
+            data['status'] == 'success' &&
+            data['data'] is List) {
+          return (data['data'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('SheetApiService.getCustomNotifications error: $e');
+    }
+    return null;
+  }
+
+  /// Save (and optionally immediately send) a Chief Admin custom notification.
+  Future<Map<String, dynamic>> saveCustomNotification({
+    required String actorId,
+    String? id,
+    required String title,
+    required String body,
+    String targetRole = 'all',
+    bool sendNow = true,
+  }) async {
+    return await _post({
+      'action': 'saveCustomNotification',
+      'actor_id': actorId,
+      if (id != null && id.isNotEmpty) 'id': id,
+      'title': title,
+      'body': body,
+      'target_role': targetRole,
+      'send_now': sendNow,
+    });
+  }
+
+  /// Re-send / repeat an existing saved Chief Admin custom notification.
+  Future<Map<String, dynamic>> sendCustomNotification({
+    required String actorId,
+    required String id,
+  }) async {
+    return await _post({
+      'action': 'sendCustomNotification',
+      'actor_id': actorId,
+      'id': id,
+    });
+  }
+
+  /// Delete a saved Chief Admin custom notification template.
+  Future<Map<String, dynamic>> deleteCustomNotification({
+    required String actorId,
+    required String id,
+  }) async {
+    return await _post({
+      'action': 'deleteCustomNotification',
+      'actor_id': actorId,
+      'id': id,
+    });
+  }
+
   /// Fetch all advertisements from the backend.
   Future<List<dynamic>?> getAds() async {
     try {
